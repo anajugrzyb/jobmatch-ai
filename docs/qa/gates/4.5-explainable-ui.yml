@@ -1,0 +1,48 @@
+schema: 1
+story: '4.5'
+story_title: 'Interface explicável de compatibilidade'
+gate: CONCERNS
+status_reason: 'AC1–AC10 and all frontend gates pass after fixing the hydration race and safe-error coverage; pre-existing Next/PostCSS advisories remain for Story 4.6 hardening.'
+reviewer: 'Quinn (Test Architect)'
+reviewed_revision: 'working-tree-sha1:5cdec8290cc92bf24e3b47611807b73f42012678'
+updated: '2026-11-30T12:30:00-03:00'
+quality_score: 90
+top_issues:
+  - id: 'SEC-004'
+    severity: medium
+    finding: 'npm audit --omit=dev reports pre-existing Next/PostCSS runtime advisories; the available automated fix requires a semver-major Next 16 upgrade.'
+    suggested_action: 'Assess exploitability and perform a compatibility-tested framework upgrade during Story 4.6 hardening; keep the current application local-only meanwhile.'
+    suggested_owner: dev
+  - id: 'MNT-004'
+    severity: low
+    finding: 'Vitest reports the upstream Vite CJS Node API deprecation warning.'
+    suggested_action: 'Migrate the test configuration/toolchain during planned dependency hardening.'
+    suggested_owner: dev
+waiver:
+  active: false
+evidence:
+  tests_reviewed: 17
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    ac_gaps: []
+nfr_validation:
+  security:
+    status: CONCERNS
+    notes: 'UI errors and rendering are safe and no data leaves the local app; dependency advisories require planned compatibility remediation.'
+  performance:
+    status: PASS
+    notes: 'One bounded list avoids N+1 and state is isolated by job.'
+  reliability:
+    status: PASS
+    notes: 'Deferred hydration cannot overwrite newer explicit results and the concurrency regression is covered.'
+  maintainability:
+    status: PASS
+    notes: 'Typed adapter, runtime validation and focused components/tests keep the integration boundary explicit.'
+recommendations:
+  immediate: []
+  future:
+    - action: 'Assess and remediate Next/PostCSS advisories with compatibility tests.'
+      refs: ['apps/web/package.json', 'apps/web/package-lock.json', 'docs/stories/4.6']
+    - action: 'Complete real PostgreSQL/pgvector smoke and strict nested Pydantic schemas.'
+      refs: ['apps/api/app/modules/matching/schemas.py', 'docs/stories/4.6']

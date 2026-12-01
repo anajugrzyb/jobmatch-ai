@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { evaluate, listEvaluations, reEvaluate } from "@/matching/api";
+import { MatchPanel } from "@/matching/MatchPanel";
+import type { Evaluation } from "@/matching/types";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -22,6 +25,12 @@ export default function JobsPage() {
   const [status, setStatus] = useState("Carregando vagas locais...");
   const [loading, setLoading] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [profileId, setProfileId] = useState<number | null>(null);
+  const [profileState, setProfileState] = useState<"loading" | "ready" | "missing" | "unavailable">("loading");
+  const [evaluations, setEvaluations] = useState<Record<number, Evaluation>>({});
+  const [matchBusy, setMatchBusy] = useState<Record<number, boolean>>({});
+  const [matchErrors, setMatchErrors] = useState<Record<number, string>>({});
+  const [matchingStatus, setMatchingStatus] = useState("Carregando perfil local...");
   const limit = 20;
 
   const search = useCallback(async (nextOffset: number) => {
@@ -60,6 +69,71 @@ export default function JobsPage() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API}/api/v1/profile`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("profile_unavailable");
+        return await response.json() as { id?: unknown } | null;
+      })
+      .then((profile) => {
+        if (profile === null) {
+          setProfileState("missing");
+          setMatchingStatus("Crie ou carregue seu perfil para avaliar compatibilidade.");
+        } else if (typeof profile.id === "number" && Number.isInteger(profile.id) && profile.id > 0) {
+          setProfileId(profile.id); setProfileState("ready"); setMatchingStatus("Perfil pronto para avaliações locais.");
+        } else throw new Error("profile_unavailable");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setProfileState("unavailable");
+        setMatchingStatus("A API local está indisponível; o matching foi desativado.");
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (profileId === null) return;
+    let active = true;
+    listEvaluations(API, profileId).then((items) => {
+      if (!active) return;
+      const newest: Record<number, Evaluation> = {};
+      for (const item of items) if (newest[item.job_id] === undefined) newest[item.job_id] = item;
+      // An explicit evaluation may finish before this initial snapshot arrives.
+      setEvaluations((current) => ({ ...newest, ...current }));
+    }).catch(() => {
+      if (active) setMatchingStatus("As vagas continuam disponíveis, mas as avaliações salvas não puderam ser carregadas.");
+    });
+    return () => { active = false; };
+  }, [profileId]);
+
+  async function evaluateJob(jobId: number) {
+    if (profileId === null) return;
+    setMatchBusy((current) => ({ ...current, [jobId]: true })); setMatchErrors((current) => ({ ...current, [jobId]: "" }));
+    setMatchingStatus("Avaliando compatibilidade local...");
+    try {
+      const result = await evaluate(API, profileId, jobId);
+      setEvaluations((current) => ({ ...current, [jobId]: result }));
+      setMatchingStatus("Avaliação concluída. Nenhuma candidatura foi realizada.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível concluir o matching.";
+      setMatchErrors((current) => ({ ...current, [jobId]: message })); setMatchingStatus(message);
+    } finally { setMatchBusy((current) => ({ ...current, [jobId]: false })); }
+  }
+
+  async function reEvaluateJob(jobId: number, evaluationId: number) {
+    setMatchBusy((current) => ({ ...current, [jobId]: true })); setMatchErrors((current) => ({ ...current, [jobId]: "" }));
+    setMatchingStatus("Reavaliando compatibilidade local...");
+    try {
+      const result = await reEvaluate(API, evaluationId);
+      setEvaluations((current) => ({ ...current, [jobId]: result }));
+      setMatchingStatus("Reavaliação concluída. Nenhuma candidatura foi realizada.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível reavaliar.";
+      setMatchErrors((current) => ({ ...current, [jobId]: message })); setMatchingStatus(message);
+    } finally { setMatchBusy((current) => ({ ...current, [jobId]: false })); }
+  }
+
   async function importJobs() {
     setLoading(true);
     setStatus("Consultando API pública...");
@@ -94,6 +168,8 @@ export default function JobsPage() {
       <h1 className="mt-2 text-4xl font-bold">Buscar vagas</h1>
       <p className="mt-3 text-slate-300">Importe oportunidades de fontes públicas e filtre as vagas salvas no seu banco local.</p>
       <p className="mt-3 text-sm text-amber-200">Apenas para uso local. Confirme detalhes e disponibilidade no site da vaga.</p>
+      <p className="mt-3 rounded-lg border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-200">O score é indicativo e exige revisão humana. Avaliar uma vaga não envia candidatura nem dados a serviços de IA.</p>
+      <p role="status" aria-live="polite" className="mt-3 text-cyan-300">{matchingStatus}</p>
 
       <section className="mt-8 rounded-xl border border-slate-700 bg-slate-900 p-5">
         <h2 className="text-xl font-semibold">Importar oportunidades</h2>
@@ -147,6 +223,18 @@ export default function JobsPage() {
             {job.description && <p className="mt-3 line-clamp-3 text-sm text-slate-300">{job.description}</p>}
             {job.source_url && <a href={job.source_url} target="_blank" rel="noopener noreferrer"
               className="mt-4 inline-block text-sm font-semibold text-cyan-400 hover:underline">Ver vaga original ↗</a>}
+            <div className="mt-4 border-t border-slate-700 pt-4">
+              {!evaluations[job.id] && <button type="button" disabled={profileState !== "ready" || matchBusy[job.id] === true}
+                aria-busy={matchBusy[job.id] === true} onClick={() => void evaluateJob(job.id)}
+                className="rounded-lg border border-cyan-400 px-4 py-2 font-semibold text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-50">
+                {matchBusy[job.id] ? "Avaliando..." : "Avaliar compatibilidade"}
+              </button>}
+              {profileState === "missing" && <p className="mt-2 text-sm text-amber-200">Crie ou carregue seu perfil para habilitar a avaliação.</p>}
+              {profileState === "unavailable" && <p className="mt-2 text-sm text-amber-200">A API local está indisponível.</p>}
+              {matchErrors[job.id] && <p role="alert" className="mt-2 text-sm text-red-300">{matchErrors[job.id]}</p>}
+              {evaluations[job.id] && <MatchPanel evaluation={evaluations[job.id]} busy={matchBusy[job.id] === true}
+                onReEvaluate={() => void reEvaluateJob(job.id, evaluations[job.id].id)} />}
+            </div>
           </article>
         ))}
       </div>

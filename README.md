@@ -2,6 +2,12 @@
 
 Agente semiautomático para descoberta de vagas, análise de compatibilidade e currículos personalizados.
 
+## Semana 4 — compatibilidade perfil–vaga
+
+Na página de vagas, avalie ou reavalie manualmente a compatibilidade com o perfil
+local. O motor apresenta score de 0 a 100, justificativas, evidências e lacunas.
+Também é possível operar por CLI e REST. Veja a [documentação da Semana 4](docs/week-4.md).
+
 ## Semana 3 — busca de vagas
 
 Importação manual de oportunidades de duas fontes públicas (Remotive e Arbeitnow), normalização, deduplicação por identificador de origem e filtros de pesquisa local.
@@ -17,7 +23,7 @@ Copy-Item .env.example .env
 docker compose -f infra/docker-compose.yml up --build -d
 ```
 
-Se já existe um `.env`, mantenha-o. A migration da Semana 3 roda automaticamente ao iniciar a API.
+Se já existe um `.env`, mantenha-o. As migrations rodam automaticamente ao iniciar a API.
 
 - Perfil: http://localhost:3000
 - Vagas: http://localhost:3000/jobs
@@ -33,8 +39,10 @@ pip install -e '.[dev]'
 ruff check app tests
 pytest -q
 cd ../web
-npm install
+npm ci
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
 
@@ -46,4 +54,4 @@ A importação de vagas usa APIs externas públicas e ocorre somente quando voc�
 
 ### Próximos passos
 
-Autenticação, parsing estruturado do currículo, compatibilidade entre perfil e vagas, revisão humana e acompanhamento das candidaturas.
+Autenticação, parsing estruturado do currículo e acompanhamento das candidaturas.
