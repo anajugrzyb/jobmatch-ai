@@ -1,0 +1,48 @@
+schema: 1
+story: '4.4'
+story_title: 'REST e visibilidade operacional do matching'
+gate: CONCERNS
+status_reason: 'AC1–AC10 and all executable gates pass; real HTTP-to-PostgreSQL integration and strict nested OpenAPI typing remain as non-blocking hardening work.'
+reviewer: 'Quinn (Test Architect)'
+reviewed_revision: 'working-tree-sha256:5f73e702793d035629bfa17a2d6d3963487d55664b402752add5a08ddd140c7e'
+updated: '2026-11-23T20:45:00-03:00'
+quality_score: 90
+top_issues:
+  - id: 'TEST-003'
+    severity: medium
+    finding: 'The route tests replace MatchingService and SessionLocal, so the four HTTP flows are not exercised end to end against disposable PostgreSQL/pgvector.'
+    suggested_action: 'Run all four FastAPI flows with the real service and disposable PostgreSQL 17 + pgvector in Story 4.6.'
+    suggested_owner: dev
+  - id: 'MNT-002'
+    severity: low
+    finding: 'Nested dimensions, reasons and gaps are exposed as permissive Any containers, limiting OpenAPI protection against nested contract drift.'
+    suggested_action: 'Introduce explicit nested response schemas before or together with Story 4.5 without changing the domain formula.'
+    suggested_owner: dev
+waiver:
+  active: false
+evidence:
+  tests_reviewed: 62
+  risks_identified: 2
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    ac_gaps: []
+nfr_validation:
+  security:
+    status: PASS
+    notes: 'Stable sanitized errors, allowlisted logs and no external/provider/application side effects.'
+  performance:
+    status: PASS
+    notes: 'Bounded pagination and thin synchronous adapters; no new unbounded processing.'
+  reliability:
+    status: CONCERNS
+    notes: 'Unit-level transaction behavior passes; real HTTP-to-database integration remains for Story 4.6.'
+  maintainability:
+    status: CONCERNS
+    notes: 'Top-level schema is stable, but nested payloads remain permissively typed.'
+recommendations:
+  immediate: []
+  future:
+    - action: 'Add disposable PostgreSQL/pgvector HTTP integration coverage.'
+      refs: ['apps/api/tests/test_matching_routes.py', 'docs/stories/4.6']
+    - action: 'Define explicit nested Pydantic response schemas before UI integration.'
+      refs: ['apps/api/app/modules/matching/schemas.py']

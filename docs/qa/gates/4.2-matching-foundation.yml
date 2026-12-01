@@ -1,0 +1,14 @@
+schema: 1
+story: '4.2'
+gate: CONCERNS
+status_reason: 'All acceptance criteria and executable gates pass; deeper behavioral database-constraint and concurrency tests remain for Story 4.6 hardening.'
+reviewer: 'Quinn'
+reviewed_revision: 'story-sha256:b7177a6ab2b8201010865221fc310f7bff57d5232cc226fda07145975879e552'
+updated: '2026-11-12T20:05:12-03:00'
+top_issues:
+  - id: 'TEST-001'
+    severity: medium
+    finding: 'PostgreSQL smoke coverage does not behaviorally exercise every constraint/FK failure or a real concurrent unique-key race.'
+    suggested_action: 'Add negative constraint, cascade and concurrent idempotency integration tests in Story 4.6.'
+waiver:
+  active: false

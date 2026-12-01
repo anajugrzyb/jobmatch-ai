@@ -1,0 +1,48 @@
+schema: 1
+story: '4.6'
+story_title: 'Hardening de integração e documentação da Semana 4'
+gate: PASS
+status_reason: 'AC1–AC13 pass with disposable PostgreSQL 17/pgvector, migration roundtrip, real CLI/REST integration, strict schemas, complete local gates and final privacy/documentation review.'
+reviewer: 'Quinn (Test Architect)'
+reviewed_revision: 'working-tree-sha1:ece0b96fc273585785d3b21a732f22c6c4e3aa62'
+updated: '2026-12-01T09:00:00-03:00'
+quality_score: 96
+top_issues:
+  - id: 'OPS-001'
+    severity: low
+    finding: 'The updated GitHub Actions workflow is structurally aligned and local equivalents pass, but the remote run can only be observed after push.'
+    suggested_action: 'Have @devops observe required checks on the pull request and address environment-only failures before merge.'
+    suggested_owner: devops
+  - id: 'MNT-005'
+    severity: low
+    finding: 'Documented Next/PostCSS advisories and Vite/AnyIO/Starlette compatibility warnings remain; incompatible remediation requires separate validation.'
+    suggested_action: 'Schedule compatibility-tested dependency maintenance without exposing the current local-only MVP.'
+    suggested_owner: dev
+waiver:
+  active: false
+evidence:
+  tests_reviewed: 98
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    ac_gaps: []
+nfr_validation:
+  security:
+    status: PASS
+    notes: 'Disposable guarded database, synthetic fixtures, sanitized errors/logs and no external provider or application side effect.'
+  performance:
+    status: PASS
+    notes: 'Bounded API/UI pagination and synchronous local execution remain appropriate for the MVP.'
+  reliability:
+    status: PASS
+    notes: 'Migration roundtrip, constraints, concurrency, fallback, real adapters and regression suites pass.'
+  maintainability:
+    status: PASS
+    notes: 'Strict schemas, CI gates and Week 4 documentation make the delivered contract reproducible.'
+recommendations:
+  immediate: []
+  future:
+    - action: 'Observe the first remote CI run after authorized push.'
+      refs: ['.github/workflows/ci.yml']
+    - action: 'Plan dependency and public-deployment hardening as separate scoped work.'
+      refs: ['docs/week-4.md', 'apps/web/package.json', 'apps/api/pyproject.toml']

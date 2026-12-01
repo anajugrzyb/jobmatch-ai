@@ -1,0 +1,20 @@
+schema: 1
+story: '4.3'
+story_title: 'Motor determinístico e CLI local'
+gate: CONCERNS
+status_reason: 'AC1–AC11 and all executable lint/test gates pass; disposable PostgreSQL/pgvector end-to-end CLI coverage remains for Story 4.6 hardening.'
+reviewer: 'Quinn (Test Architect)'
+reviewed_revision: 'working-tree-sha256:55934656f4907162d8a5651d5126ad0bc93c9d5c'
+updated: '2026-11-23T19:28:57-03:00'
+quality_score: 91
+top_issues:
+  - id: 'TEST-002'
+    severity: medium
+    finding: 'The opt-in PostgreSQL/pgvector test was skipped because no disposable TEST_DATABASE_URL was available, so the four CLI flows were not exercised end to end against a real database in this review.'
+    suggested_action: 'Run evaluate/get/list/re-evaluate against disposable PostgreSQL 17 + pgvector and cover concurrency/constraint cases in Story 4.6.'
+  - id: 'MNT-001'
+    severity: low
+    finding: 'The suite reports upstream AnyIO pytest-10 and Starlette/httpx2 deprecation warnings.'
+    suggested_action: 'Track dependency compatibility during Story 4.6 hardening without changing runtime dependencies in Story 4.3.'
+waiver:
+  active: false

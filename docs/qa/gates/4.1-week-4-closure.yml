@@ -1,0 +1,41 @@
+schema: 1
+story: '4.1'
+story_title: 'Motor explicável de compatibilidade entre perfil e vaga'
+gate: PASS
+status_reason: 'All umbrella AC1–AC11 are satisfied through Stories 4.2–4.6 with complete backend/frontend gates, real PostgreSQL/pgvector integration, documentation and privacy review.'
+reviewer: 'Quinn (Test Architect)'
+reviewed_revision: 'working-tree-sha1:ece0b96fc273585785d3b21a732f22c6c4e3aa62'
+updated: '2026-12-01T09:00:00-03:00'
+quality_score: 95
+top_issues:
+  - id: 'OPS-002'
+    severity: low
+    finding: 'Remote PR creation and the first GitHub-hosted CI observation remain delivery steps for @devops.'
+    suggested_action: 'Push the reviewed branch, open the PR and observe required checks before merge.'
+    suggested_owner: devops
+waiver:
+  active: false
+evidence:
+  tests_reviewed: 98
+  risks_identified: 2
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    ac_gaps: []
+nfr_validation:
+  security:
+    status: PASS
+    notes: 'Local-only, no external personal-data transfer, no automatic application and privacy-safe logs/errors.'
+  performance:
+    status: PASS
+    notes: 'Synchronous modular MVP and bounded list operations match the approved local scope.'
+  reliability:
+    status: PASS
+    notes: 'Determinism, persistence, migrations, concurrency, fallback, CLI, REST and UI regressions pass.'
+  maintainability:
+    status: PASS
+    notes: 'Versioned contracts, strict schemas, CI and documentation cover ongoing operation.'
+recommendations:
+  immediate: []
+  future:
+    - action: 'Complete remote delivery and observe CI.'
+      refs: ['.github/workflows/ci.yml']
